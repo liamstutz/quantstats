@@ -213,6 +213,18 @@ class TestPrepareReturnsCache:
         assert list(first.columns) == ["a"]
         assert list(second.columns) == ["b"]
 
+    def test_rf_dataframe_column_labels_are_part_of_the_cache_key(self):
+        idx = pd.bdate_range("2024-01-02", periods=3)
+        returns = pd.DataFrame({"a": [0.01, -0.02, 0.03], "b": 0.01}, index=idx)
+        rates = pd.DataFrame({"a": 0.001, "b": 0.002}, index=idx)
+        swapped = rates.set_axis(["b", "a"], axis="columns")
+
+        for first, second in [(rates, swapped), (swapped, rates)]:
+            utils._PREPARE_RETURNS_CACHE.clear()
+            utils._prepare_returns(returns, rf=first)
+            actual = utils._prepare_returns(returns, rf=second)
+            pd.testing.assert_frame_equal(actual, returns - second)
+
     def test_rf_series_differing_mid_sample_do_not_collide(self):
         # The key formatted rf with its repr, which pandas truncates to the
         # first and last rows, so two rate series differing only in between

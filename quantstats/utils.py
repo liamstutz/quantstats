@@ -156,6 +156,9 @@ def _generate_cache_key(data, rf, nperiods, apply_rf=True):
                 int(_pd.util.hash_pandas_object(rf).sum()),
                 len(rf),
             )
+            if isinstance(rf, _pd.DataFrame):
+                # Subtraction aligns rates by column label, which the row hashes omit.
+                rf_key += (tuple(repr(col) for col in rf.columns),)
         else:
             rf_key = repr(rf)
 
